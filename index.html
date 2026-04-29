@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wedding Pro v14 - QR & Print</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;700&family=Moul&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Kantumruy Pro', sans-serif; background-color: #f8fafc; }
+        .khmer-moul { font-family: 'Moul', serif; }
+        .primary-gradient { background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%); }
+        .tab-active { border-bottom: 3px solid #e11d48; color: #e11d48; font-weight: 700; }
+        .glass-nav { background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(10px); }
+        
+        @media print { 
+            .no-print { display: none !important; } 
+            .print-only { display: block !important; }
+            body { background: white; }
+        }
+        
+        .invite-card {
+            background-image: url('https://www.transparenttextures.com/patterns/white-diamond.png');
+            background-color: #fff;
+            border: 15px solid #fbcfe8;
+            position: relative;
+        }
+        .invite-card::before {
+            content: "";
+            position: absolute;
+            top: 5px; left: 5px; right: 5px; bottom: 5px;
+            border: 2px solid #e11d48;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-white z-[100] flex flex-col items-center justify-center">
+        <div class="w-12 h-12 border-4 border-rose-100 border-t-rose-600 rounded-full animate-spin mb-4"></div>
+        <p class="text-sm font-bold text-slate-500 italic">Wedding Pro v14...</p>
+    </div>
+
+    <div id="mainApp">
+        <nav class="glass-nav text-white p-4 sticky top-0 z-50 no-print">
+            <div class="max-w-7xl mx-auto flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="bg-rose-600 p-2 rounded-xl text-xl">🏩</div>
+                    <div>
+                        <div id="navCoupleNames" class="text-sm font-bold">Couple Name</div>
+                        <div id="navWeddingDate" class="text-[10px] opacity-60 uppercase">Date</div>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="window.print()" class="bg-white/10 hover:bg-white/20 p-2 rounded-xl transition">
+                        <svg width="20" height="20" fill="white" viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"></path></svg>
+                    </button>
+                    <button onclick="sendTelegramFullReport()" class="bg-sky-500 hover:bg-sky-600 px-4 py-2 rounded-xl text-[10px] font-bold transition">Report</button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="bg-white border-b no-print sticky top-[72px] z-40">
+            <div class="max-w-7xl mx-auto flex overflow-x-auto px-4">
+                <button onclick="switchTab('data')" id="tab-data" class="px-6 py-4 text-xs tab-active whitespace-nowrap">បញ្ចូលចំណងដៃ</button>
+                <button onclick="switchTab('invite')" id="tab-invite" class="px-6 py-4 text-xs text-slate-400 whitespace-nowrap">បោះពុម្ពធៀបការ</button>
+                <button onclick="switchTab('stats')" id="tab-stats" class="px-6 py-4 text-xs text-slate-400 whitespace-nowrap">ស្ថិតិសរុប</button>
+                <button onclick="switchTab('settings')" id="tab-settings" class="px-6 py-4 text-xs text-slate-400 whitespace-nowrap">ការកំណត់</button>
+            </div>
+        </div>
+
+        <main class="max-w-7xl mx-auto p-4 md:p-8">
+            
+            <!-- Tab: Data Entry -->
+            <div id="view-data" class="space-y-6">
+                <!-- QR Card for Quick Access -->
+                <div class="bg-emerald-600 rounded-[2rem] p-6 text-white flex flex-col md:flex-row items-center justify-between gap-6 no-print">
+                    <div class="space-y-2 text-center md:text-left">
+                        <h3 class="text-xl font-black">Scan QR ដើម្បីបង់ប្រាក់</h3>
+                        <p class="text-xs opacity-80">ងាយស្រួលសម្រាប់ភ្ញៀវបង់ប្រាក់ចំណងដៃតាមឌីជីថល</p>
+                        <button onclick="switchTab('settings')" class="mt-4 bg-white/20 hover:bg-white/30 px-6 py-2 rounded-full text-[10px] font-bold transition">ប្តូររូប QR</button>
+                    </div>
+                    <div id="qrPreviewSmall" class="bg-white p-2 rounded-2xl w-32 h-32 flex items-center justify-center text-slate-300">
+                        <span class="text-[10px] font-bold text-center">មិនទាន់មាន QR</span>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-[2rem] shadow-sm border p-6 md:p-8 no-print">
+                    <h2 class="font-bold text-slate-700 mb-6 flex items-center gap-2">✍️ កត់ត្រាទឹកប្រាក់</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold text-slate-400 ml-2">ឈ្មោះភ្ញៀវ</label>
+                            <input type="text" id="inName" placeholder="ឈ្មោះភ្ញៀវ..." class="w-full bg-slate-50 p-4 rounded-2xl outline-none border focus:border-rose-500">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold text-slate-400 ml-2">ទឹកប្រាក់</label>
+                            <div class="flex gap-2">
+                                <input type="number" id="inAmount" placeholder="0.00" class="flex-1 bg-slate-50 p-4 rounded-2xl outline-none border">
+                                <select id="inCurrency" class="bg-slate-100 px-4 rounded-2xl font-bold text-xs"><option>USD</option><option>KHR</option></select>
+                            </div>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold text-slate-400 ml-2">ខេត្ត-ក្រុង</label>
+                            <select id="inProvince" onchange="updateDistricts()" class="w-full bg-slate-50 p-4 rounded-2xl outline-none border"></select>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold text-slate-400 ml-2">ស្រុក-ខណ្ឌ</label>
+                            <select id="inDistrict" class="w-full bg-slate-50 p-4 rounded-2xl outline-none border"></select>
+                        </div>
+                    </div>
+                    <div class="flex justify-end mt-6">
+                        <button onclick="handleSaveGuest()" class="primary-gradient text-white font-bold py-4 px-12 rounded-2xl shadow-xl transform active:scale-95 transition-all w-full md:w-auto">រក្សាទុក</button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-[2rem] shadow-sm border overflow-hidden">
+                    <div class="p-6 border-b flex flex-col md:flex-row justify-between gap-4">
+                        <input type="text" id="searchBox" onkeyup="renderTable()" placeholder="ស្វែងរកតាមឈ្មោះ..." class="w-full max-w-sm px-6 py-3 bg-slate-50 rounded-2xl border outline-none">
+                        <div class="flex gap-2">
+                            <button onclick="exportToCSV()" class="bg-emerald-50 text-emerald-600 px-4 py-2 rounded-xl text-[10px] font-bold">CSV</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-slate-50 text-[10px] text-slate-400 uppercase">
+                                <tr>
+                                    <th class="p-6 text-left">ឈ្មោះ</th>
+                                    <th class="p-6 text-left">ទឹកប្រាក់</th>
+                                    <th class="p-6 text-left">ទីតាំង</th>
+                                    <th class="p-6 no-print text-center">សកម្មភាព</th>
+                                </tr>
+                            </thead>
+                            <tbody id="guestList" class="divide-y text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Invite Print -->
+            <div id="view-invite" class="hidden space-y-6">
+                <div class="bg-white p-6 rounded-[2rem] border no-print">
+                    <div class="flex flex-col md:flex-row gap-4 items-end">
+                        <div class="flex-1 space-y-1">
+                            <label class="text-[10px] font-bold text-slate-400 ml-2">ជ្រើសរើសឈ្មោះភ្ញៀវដើម្បីចេញធៀប</label>
+                            <select id="inviteGuestSelect" onchange="updateInvitePreview()" class="w-full bg-slate-50 p-4 rounded-2xl border outline-none"></select>
+                        </div>
+                        <button onclick="window.print()" class="bg-slate-900 text-white font-bold py-4 px-8 rounded-2xl shadow-lg flex items-center gap-2">
+                             <span>🖨️ បោះពុម្ពធៀប</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Invite Preview Card -->
+                <div id="invitePrintArea" class="max-w-xl mx-auto invite-card p-12 text-center rounded-[2rem] shadow-2xl space-y-8">
+                    <div class="text-rose-600 text-4xl mb-4">🤵❤️👰</div>
+                    <h3 class="khmer-moul text-rose-800 text-xl">សូមគោរពអញ្ជើញ</h3>
+                    <div class="space-y-1">
+                        <p class="text-xs text-slate-500 uppercase tracking-widest font-bold">ឯកឧត្តម លោកជំទាវ លោកអ្នកស្រី</p>
+                        <h2 id="printGuestName" class="text-3xl font-black text-slate-900">ឈ្មោះភ្ញៀវកិត្តិយស</h2>
+                    </div>
+                    <div class="w-24 h-0.5 bg-rose-200 mx-auto"></div>
+                    <p class="text-sm leading-relaxed text-slate-600 px-4">
+                        ក្នុងកម្មវិធីមង្គលការរបស់ <br>
+                        <span id="printCoupleNames" class="font-bold text-rose-700">Groom & Bride</span>
+                    </p>
+                    <div class="grid grid-cols-2 gap-4 border-y border-rose-100 py-6">
+                        <div>
+                            <p class="text-[10px] text-slate-400 font-bold uppercase">ថ្ងៃប្រារព្ធពិធី</p>
+                            <p id="printDate" class="text-sm font-bold text-slate-800">Date</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-slate-400 font-bold uppercase">ទីតាំង</p>
+                            <p class="text-sm font-bold text-slate-800">សាលាពិធីមង្គលការ</p>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <p class="text-[10px] text-slate-400 font-black uppercase">Scan QR ដើម្បីជូនពរតាមរយៈចំណងដៃ</p>
+                        <div id="printQRContainer" class="bg-white p-4 inline-block rounded-3xl border-2 border-rose-50 shadow-inner">
+                             <!-- QR Will render here -->
+                             <div id="qrPrintPlaceholder" class="w-40 h-40 flex items-center justify-center text-slate-200 border-2 border-dashed rounded-2xl">QR Code</div>
+                        </div>
+                    </div>
+                    <p class="khmer-moul text-xs text-rose-600">វត្តមានលោកអ្នកជាកិត្តិយសដ៏ខ្ពង់ខ្ពស់សម្រាប់យើងខ្ញុំ</p>
+                </div>
+            </div>
+
+            <!-- Tab: Stats -->
+            <div id="view-stats" class="hidden space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="statsGrid"></div>
+                <div class="bg-white p-8 rounded-[2rem] border" id="provinceStats"></div>
+            </div>
+
+            <!-- Tab: Settings -->
+            <div id="view-settings" class="hidden">
+                <div class="max-w-xl mx-auto space-y-6">
+                    <div class="bg-white p-8 rounded-[2.5rem] border shadow-sm">
+                        <h3 class="font-bold mb-6">📷 កំណត់រូបភាព QR Code</h3>
+                        <div class="space-y-4">
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase ml-2">Link រូបភាព QR (URL)</label>
+                            <input type="text" id="tgQrUrl" placeholder="https://..." class="w-full bg-slate-50 p-4 rounded-2xl border outline-none">
+                            <p class="text-[9px] text-slate-400 italic">* អ្នកអាចយក Link រូបភាពពី Telegram ឬបណ្តាញសង្គមផ្សេងៗមកដាក់</p>
+                            <button onclick="handleSaveQR()" class="w-full bg-slate-900 text-white font-bold py-4 rounded-2xl">រក្សាទុក QR</button>
+                        </div>
+                    </div>
+                    <!-- Telegram & Other Settings -->
+                    <div class="bg-white p-8 rounded-[2.5rem] border shadow-sm">
+                        <h3 class="font-bold mb-6">⚙️ ការកំណត់ទូទៅ</h3>
+                        <div class="space-y-4">
+                            <input type="password" id="tgToken" placeholder="Telegram Bot Token" class="w-full bg-slate-50 p-4 rounded-2xl border outline-none">
+                            <input type="text" id="tgChatId" placeholder="Telegram Chat ID" class="w-full bg-slate-50 p-4 rounded-2xl border outline-none">
+                            <button onclick="handleSaveTelegram()" class="w-full primary-gradient text-white font-bold py-4 rounded-2xl">រក្សាទុក Telegram</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-8 py-4 rounded-full text-xs font-bold opacity-0 transition-all duration-300 z-[100] shadow-2xl pointer-events-none"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+        import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'wedding-v14-qr-print';
+        const initialToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        let currentUserId = null, guests = [], settings = {}, telegram = { token: '', chatId: '', qrUrl: '' };
+
+        const PROVINCES = {
+            "ភ្នំពេញ": ["ខណ្ឌដូនពេញ", "ខណ្ឌចំការមន", "ខណ្ឌ៧មករា", "ខណ្ឌទួលគោក", "ខណ្ឌមានជ័យ", "ខណ្ឌដង្កោ", "ខណ្ឌសែនសុខ", "ខណ្ឌពោធិ៍សែនជ័យ", "ខណ្ឌជ្រោយចង្វារ", "ខណ្ឌព្រែកព្នៅ", "ខណ្ឌច្បារអំពៅ", "ខណ្ឌបឹងកេងកង", "ខណ្ឌកំបូល"],
+            "កណ្តាល": ["ក្រុងតាខ្មៅ", "ស្រុកកណ្តាលស្ទឹង", "ស្រុកគៀនស្វាយ", "ស្រុកខ្សាច់កណ្តាល", "ស្រុកកោះធំ", "ស្រុកលើកដែក", "ស្រុកល្វាឯម", "ស្រុកមុខកំពូល", "ស្រុកអង្គស្នួល", "ស្រុកពញាឮ", "ស្រុកស្អាង"],
+            "សៀមរាប": ["ក្រុងសៀមរាប", "ស្រុកអង្គរជុំ", "ស្រុកអង្គរធំ", "ស្រុកបន្ទាយស្រី", "ស្រុកជីក្រែង", "ស្រុកពួក", "ស្រុកសូទ្រនិគម"],
+            "បាត់ដំបង": ["ក្រុងបាត់ដំបង", "ស្រុកថ្មគោល", "ស្រុកបវេល", "ស្រុកសង្កែ", "ស្រុក រតនមណ្ឌល"],
+            "កំពង់ចាម": ["ក្រុងកំពង់ចាម", "ស្រុកកំពង់សៀម", "ស្រុកជើងព្រៃ", "ស្រុកបាធាយ"],
+            "ត្បូងឃ្មុំ": ["ក្រុងសួង", "ស្រុកត្បូងឃ្មុំ", "ស្រុកមេមត់", "ស្រុកពញាក្រែក"],
+            "ផ្សេងៗ": ["ក្រៅប្រទេស", "មិនស្គាល់"]
+        };
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUserId = user.uid;
+                await initApp();
+                document.getElementById('loadingOverlay').classList.add('hidden');
+            }
+        });
+
+        if (initialToken) signInWithCustomToken(auth, initialToken);
+        else signInAnonymously(auth);
+
+        async function initApp() {
+            const setRef = doc(db, 'artifacts', appId, 'users', currentUserId, 'settings', 'config');
+            const tgRef = doc(db, 'artifacts', appId, 'users', currentUserId, 'settings', 'telegram');
+            const [sS, tS] = await Promise.all([getDoc(setRef), getDoc(tgRef)]);
+            
+            settings = sS.exists() ? sS.data() : { groom: 'កូនកំលោះ', bride: 'កូនក្រមុំ', date: '2024-12-31' };
+            telegram = tS.exists() ? tS.data() : { token:'', chatId:'', qrUrl:'' };
+            
+            applyConfig();
+            initLocationUI();
+            listenData();
+        }
+
+        function applyConfig() {
+            document.getElementById('navCoupleNames').innerText = `${settings.groom} ❤️ ${settings.bride}`;
+            document.getElementById('navWeddingDate').innerText = settings.date;
+            document.getElementById('tgToken').value = telegram.token || '';
+            document.getElementById('tgChatId').value = telegram.chatId || '';
+            document.getElementById('tgQrUrl').value = telegram.qrUrl || '';
+            
+            if(telegram.qrUrl) {
+                const img = `<img src="${telegram.qrUrl}" class="w-full h-full object-contain rounded-xl">`;
+                document.getElementById('qrPreviewSmall').innerHTML = img;
+                document.getElementById('printQRContainer').innerHTML = `<img src="${telegram.qrUrl}" class="w-40 h-40 object-contain rounded-2xl">`;
+            }
+        }
+
+        function initLocationUI() {
+            const pSel = document.getElementById('inProvince');
+            Object.keys(PROVINCES).forEach(p => pSel.add(new Option(p, p)));
+            updateDistricts();
+        }
+
+        window.updateDistricts = () => {
+            const p = document.getElementById('inProvince').value;
+            const dSel = document.getElementById('inDistrict');
+            dSel.innerHTML = "";
+            (PROVINCES[p] || []).forEach(d => dSel.add(new Option(d, d)));
+        };
+
+        function listenData() {
+            onSnapshot(collection(db, 'artifacts', appId, 'users', currentUserId, 'guests'), (snap) => {
+                guests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderTable();
+                updateInviteDropdown();
+            });
+        }
+
+        window.handleSaveGuest = async () => {
+            const name = document.getElementById('inName').value.trim();
+            const amount = document.getElementById('inAmount').value;
+            const curr = document.getElementById('inCurrency').value;
+            const prov = document.getElementById('inProvince').value;
+            const dist = document.getElementById('inDistrict').value;
+
+            if(!name || !amount) return showToast("សូមបំពេញឈ្មោះ និងទឹកប្រាក់!", true);
+
+            const data = { name, amount: parseFloat(amount), currency: curr, province: prov, district: dist, ts: Date.now() };
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'users', currentUserId, 'guests', Date.now().toString()), data);
+                showToast("កត់ត្រាជោគជ័យ ✨");
+                document.getElementById('inName').value = "";
+                document.getElementById('inAmount').value = "";
+                document.getElementById('inName').focus();
+            } catch(e) { showToast("Sync Error!", true); }
+        };
+
+        window.renderTable = () => {
+            const q = document.getElementById('searchBox').value.toLowerCase();
+            const filtered = guests.filter(g => g.name.toLowerCase().includes(q));
+            document.getElementById('guestList').innerHTML = filtered.map(g => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="p-6 font-bold text-slate-700">${g.name}</td>
+                    <td class="p-6 font-black text-rose-600">${g.amount.toLocaleString()}${g.currency==='USD'?'$':'៛'}</td>
+                    <td class="p-6 text-xs text-slate-500">${g.province} - ${g.district}</td>
+                    <td class="p-6 text-center no-print">
+                        <button onclick="deleteGuest('${g.id}')" class="text-rose-300 hover:text-rose-600">លុប</button>
+                    </td>
+                </tr>
+            `).join('');
+        };
+
+        window.deleteGuest = async (id) => { if(confirm("លុបទិន្នន័យ?")) await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUserId, 'guests', id)); };
+
+        // --- Invite Logic ---
+        function updateInviteDropdown() {
+            const sel = document.getElementById('inviteGuestSelect');
+            sel.innerHTML = '<option value="">ជ្រើសរើសភ្ញៀវ...</option>';
+            guests.forEach(g => sel.add(new Option(g.name, g.name)));
+        }
+
+        window.updateInvitePreview = () => {
+            const guestName = document.getElementById('inviteGuestSelect').value;
+            document.getElementById('printGuestName').innerText = guestName || "ឈ្មោះភ្ញៀវកិត្តិយស";
+            document.getElementById('printCoupleNames').innerText = `${settings.groom} ❤️ ${settings.bride}`;
+            document.getElementById('printDate').innerText = settings.date;
+        };
+
+        window.handleSaveQR = async () => {
+            telegram.qrUrl = document.getElementById('tgQrUrl').value.trim();
+            await setDoc(doc(db, 'artifacts', appId, 'users', currentUserId, 'settings', 'telegram'), telegram);
+            applyConfig();
+            showToast("QR Code ត្រូវបានរក្សាទុក");
+        };
+
+        window.handleSaveTelegram = async () => {
+            telegram.token = document.getElementById('tgToken').value.trim();
+            telegram.chatId = document.getElementById('tgChatId').value.trim();
+            await setDoc(doc(db, 'artifacts', appId, 'users', currentUserId, 'settings', 'telegram'), telegram);
+            showToast("បានរក្សាទុកការកំណត់");
+        };
+
+        window.switchTab = (tab) => {
+            ['data', 'invite', 'stats', 'settings'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+                document.getElementById(`tab-${t}`).classList.toggle('tab-active', t === tab);
+                document.getElementById(`tab-${t}`).classList.toggle('text-slate-400', t !== tab);
+            });
+            if(tab === 'stats') updateStats();
+        };
+
+        function updateStats() {
+            let u=0, k=0;
+            guests.forEach(g => g.currency==='USD'?u+=g.amount:k+=g.amount);
+            document.getElementById('statsGrid').innerHTML = `
+                <div class="bg-white p-8 rounded-[2rem] border text-center col-span-3">
+                    <p class="text-[10px] text-slate-400 font-bold uppercase mb-2">សរុបរួម (${guests.length}នាក់)</p>
+                    <h2 class="text-3xl font-black text-rose-600">$${u.toLocaleString()} / ${k.toLocaleString()}៛</h2>
+                </div>
+            `;
+        }
+
+        function showToast(msg, isErr=false) {
+            const t = document.getElementById('toast');
+            t.innerText = msg; t.style.background = isErr ? '#e11d48' : '#0f172a';
+            t.classList.replace('opacity-0', 'opacity-100');
+            setTimeout(() => t.classList.replace('opacity-100', 'opacity-0'), 2500);
+        }
+
+        window.exportToCSV = () => {
+            let csv = "\uFEFFName,Amount,Currency,Province,District\n";
+            guests.forEach(g => csv += `"${g.name}",${g.amount},${g.currency},"${g.province}","${g.district}"\n`);
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `Wedding_Report_v14.csv`; link.click();
+        };
+    </script>
+</body>
+</html>
